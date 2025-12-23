@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Typing Animation Generator</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IM+Fell+English&display=swap');
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #050510;
+      color: #f9fafb;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+    }
+
+    .sidebar {
+      padding: 24px 20px;
+      border-right: 1px solid #111827;
+      background: radial-gradient(circle at top, #1f2937 0, #020617 55%);
+      overflow-y: auto;
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0 0 4px;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    small {
+      display: block;
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+      max-height: 180px;
+    }
+
+    input[type="color"] {
+      padding: 0;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid #1f2937;
+      background: transparent;
+    }
+
+    .inline {
+      display: flex;
+      gap: 8px;
+    }
+
+    .inline > div {
+      flex: 1;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      margin-top: 4px;
+      margin-bottom: 8px;
+    }
+
+    .color-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .color-preset {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .color-preset:hover {
+      transform: scale(1.1);
+    }
+
+    .color-preset.active {
+      border-color: #fff;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #020617;
+      color: #e5e7eb;
+      border: 1px solid #1f2937;
+    }
+
+    .preview {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-image: repeating-linear-gradient(60deg, #000 0px, #111827 2px, #020617 4px);
+      overflow: hidden;
+    }
+
+    .preview-inner {
+      padding: 24px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: radial-gradient(circle at top, rgba(148, 163, 184, 0.12), rgba(15, 23, 42, 0.9));
+      min-width: min(80%, 780px);
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .preview-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #9ca3af;
+      margin-bottom: 12px;
+    }
+
+    .typing-output {
+      font-family: 'IM Fell English', serif;
+      font-size: 40px;
+      color: #f9fafb;
+      min-height: 48px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 0.1em;
+      height: 0.9em;
+      margin-left: 0.1em;
+      background-color: currentColor;
+      animation: blink 0.7s ease-in-out infinite;
+      vertical-align: -0.08em;
+    }
+
+    @keyframes blink {
+      0%, 25%, 100% { opacity: 1; }
+      50%, 75% { opacity: 0; }
+    }
+
+    .code-panel {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      font-size: 11px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #9ca3af;
+      border: 1px solid rgba(31, 41, 55, 0.9);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #065f46;
+      color: #ecfdf5;
+      border: 1px solid #16a34a;
+      display: none;
+      z-index: 50;
+    }
+
+    @media (max-width: 800px) {
+      body {
+        display: block;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid #111827;
+      }
+      .preview {
+        height: 50vh;
+      }
+      .typing-output {
+        font-size: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <h1>Typing Animation Generator</h1>
+    <div class="subtitle">Generate HTML + CSS + JS code from your settings</div>
+
+    <div class="form-group">
+      <label for="phrases">Phrases (satu per baris)</label>
+      <textarea id="phrases">This is you
+This is me
+This is COOL!</textarea>
+      <small>Bisa beberapa kalimat. Akan di-loop berurutan.</small>
+    </div>
+
+    <div class="inline">
+      <div class="form-group">
+        <label for="typeSpeed">Typing speed (ms)</label>
+        <input type="number" id="typeSpeed" value="120" min="20" max="1000">
+      </div>
+      <div class="form-group">
+        <label for="deleteSpeed">Delete speed (ms)</label>
+        <input type="number" id="deleteSpeed" value="70" min="20" max="1000">
+      </div>
+    </div>
+
+    <div class="inline">
+      <div class="form-group">
+        <label for="pauseEnd">Pause after typing (ms)</label>
+        <input type="number" id="pauseEnd" value="1500" min="0" max="5000">
+      </div>
+      <div class="form-group">
+        <label for="pauseEmpty">Pause after delete (ms)</label>
+        <input type="number" id="pauseEmpty" value="400" min="0" max="5000">
+      </div>
+    </div>
+
+    <div class="inline">
+      <div class="form-group">
+        <label for="fontSize">Font size (px)</label>
+        <input type="number" id="fontSize" value="48" min="16" max="120">
+      </div>
+      <div class="form-group">
+        <label for="textColor">Text color</label>
+        <input type="color" id="textColor" value="#ffffff">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="fontFamily">Font family</label>
+      <select id="fontFamily">
+        <option value="'IM Fell English', serif">IM Fell English</option>
+        <option value="'Fira Code', monospace">Fira Code</option>
+        <option value="'Inter', system-ui">Inter</option>
+        <option value="'Courier New', monospace">Courier New</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Random Color Mode</label>
+      <div class="checkbox-row">
+        <input type="checkbox" id="randomColor">
+        <label for="randomColor">Enable random colors per character</label>
+      </div>
+      <small>Setiap karakter akan memiliki warna random</small>
+      
+      <div id="colorPresetContainer" style="display: none;">
+        <label style="margin-top: 10px;">Pilih palet warna:</label>
+        <div class="color-preset-grid" id="colorPresets"></div>
+      </div>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="loop" checked>
+      <label for="loop">Loop forever</label>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-primary" id="btnPreview">Play Preview</button>
+      <button class="btn-secondary" id="btnCopy">Copy Code</button>
+    </div>
+  </div>
+
+  <div class="preview">
+    <div class="preview-inner">
+      <div class="preview-label">Live preview</div>
+      <div class="typing-output" id="previewText">
+        <span id="previewContent"></span><span class="cursor"></span>
+      </div>
+    </div>
+    <div class="code-panel">
+      <span>Generated: HTML + CSS + JS</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Code copied to clipboard</div>
+
+  <script>
+    const COLOR_PALETTES = {
+      rainbow: ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#0000FF', '#4B0082', '#9400D3'],
+      pastel: ['#FFB3BA', '#FFCCCB', '#FFFFBA', '#BAE1BA', '#BAC7FF', '#E1BAFF', '#FFBABA'],
+      neon: ['#FF006E', '#FB5607', '#FFBE0B', '#8338EC', '#3A86FF', '#06FFA5', '#FF10F0'],
+      cyberpunk: ['#00D9FF', '#FF006E', '#FFBE0B', '#FB5607', '#8338EC', '#3A86FF'],
+      sunset: ['#FF006E', '#FB5607', '#FFBE0B', '#FFD60A', '#FCB900', '#FF9500'],
+      ocean: ['#0A369D', '#0077B6', '#00B4D8', '#90E0EF', '#ADE8F4', '#CAF0F8'],
+      forest: ['#1B4D3E', '#2D6A4F', '#40916C', '#52B788', '#74C69D', '#B7E4C7']
+    };
+
+    let currentPaletteName = 'rainbow';
+    const previewContent = document.getElementById('previewContent');
+    const previewText = document.getElementById('previewText');
+    const toast = document.getElementById('toast');
+    const randomColorCheckbox = document.getElementById('randomColor');
+    const colorPresetContainer = document.getElementById('colorPresetContainer');
+    const colorPresetsGrid = document.getElementById('colorPresets');
+
+    // Initialize color presets
+    function initColorPresets() {
+      colorPresetsGrid.innerHTML = '';
+      Object.keys(COLOR_PALETTES).forEach(paletteName => {
+        const paletteColors = COLOR_PALETTES[paletteName];
+        const div = document.createElement('div');
+        div.className = 'color-preset' + (paletteName === currentPaletteName ? ' active' : '');
+        div.style.background = `linear-gradient(45deg, ${paletteColors.slice(0, 3).join(', ')})`;
+        div.title = paletteName;
+        div.addEventListener('click', () => {
+          document.querySelectorAll('.color-preset').forEach(el => el.classList.remove('active'));
+          div.classList.add('active');
+          currentPaletteName = paletteName;
+        });
+        colorPresetsGrid.appendChild(div);
+      });
+    }
+
+    randomColorCheckbox.addEventListener('change', (e) => {
+      colorPresetContainer.style.display = e.target.checked ? 'block' : 'none';
+    });
+
+    initColorPresets();
+
+    class TypingPlayer {
+      constructor(el, options) {
+        this.el = el;
+        this.cursorColorEl = el.querySelector('.cursor');
+        this.contentEl = document.getElementById('previewContent');
+
+        this.options = options;
+        this.indexPhrase = 0;
+        this.indexChar = 0;
+        this.isDeleting = false;
+        this.timer = null;
+      }
+
+      getRandomColor() {
+        const palette = COLOR_PALETTES[currentPaletteName];
+        return palette[Math.floor(Math.random() * palette.length)];
+      }
+
+      start() {
+        this.stop();
+        this.indexPhrase = 0;
+        this.indexChar = 0;
+        this.isDeleting = false;
+        this.tick();
+      }
+
+      stop() {
+        if (this.timer) clearTimeout(this.timer);
+      }
+
+      tick() {
+        const phrases = this.options.phrases;
+        if (!phrases.length) return;
+
+        const currentPhrase = phrases[this.indexPhrase];
+        const full = currentPhrase;
+
+        if (!this.isDeleting) {
+          this.indexChar++;
+          if (this.options.randomColor) {
+            // Build HTML dengan warna random per karakter
+            let html = '';
+            for (let i = 0; i < this.indexChar; i++) {
+              const color = this.getRandomColor();
+              html += `<span style="color: ${color}">${full[i]}</span>`;
+            }
+            this.contentEl.innerHTML = html;
+          } else {
+            this.contentEl.textContent = full.substring(0, this.indexChar);
+          }
+        } else {
+          this.indexChar--;
+          if (this.options.randomColor) {
+            let html = '';
+            for (let i = 0; i < this.indexChar; i++) {
+              const color = this.getRandomColor();
+              html += `<span style="color: ${color}">${full[i]}</span>`;
+            }
+            this.contentEl.innerHTML = html;
+          } else {
+            this.contentEl.textContent = full.substring(0, this.indexChar);
+          }
+        }
+
+        let delay = this.isDeleting ? this.options.deleteSpeed : this.options.typeSpeed;
+
+        if (!this.isDeleting && this.indexChar === full.length) {
+          if (!this.options.loop && this.indexPhrase === phrases.length - 1) {
+            return;
+          }
+          this.isDeleting = true;
+          delay = this.options.pauseEnd;
+        } else if (this.isDeleting && this.indexChar === 0) {
+          this.isDeleting = false;
+          this.indexPhrase = (this.indexPhrase + 1) % phrases.length;
+          delay = this.options.pauseEmpty;
+        }
+
+        this.timer = setTimeout(() => this.tick(), delay);
+      }
+    }
+
+    function getOptionsFromUI() {
+      const phrasesRaw = document.getElementById('phrases').value
+        .split('\n')
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      return {
+        phrases: phrasesRaw,
+        typeSpeed: +document.getElementById('typeSpeed').value || 120,
+        deleteSpeed: +document.getElementById('deleteSpeed').value || 70,
+        pauseEnd: +document.getElementById('pauseEnd').value || 1500,
+        pauseEmpty: +document.getElementById('pauseEmpty').value || 400,
+        fontSize: +document.getElementById('fontSize').value || 48,
+        textColor: document.getElementById('textColor').value || '#ffffff',
+        fontFamily: document.getElementById('fontFamily').value || "'IM Fell English', serif",
+        loop: document.getElementById('loop').checked,
+        randomColor: document.getElementById('randomColor').checked,
+        colorPalette: currentPaletteName
+      };
+    }
+
+    function applyStyle(options) {
+      previewText.style.fontSize = options.fontSize + 'px';
+      previewText.style.color = options.textColor;
+      previewText.style.fontFamily = options.fontFamily;
+    }
+
+    let player = null;
+
+    document.getElementById('btnPreview').addEventListener('click', () => {
+      const opts = getOptionsFromUI();
+      applyStyle(opts);
+
+      if (player) player.stop();
+      player = new TypingPlayer(document.getElementById('previewText'), opts);
+      player.start();
+    });
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 1600);
+    }
+
+    function generateExportCode() {
+      const o = getOptionsFromUI();
+      const phrasesEscaped = o.phrases.map(p => p.replace(/"/g, '\\"'));
+
+      if (o.randomColor) {
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Typing Animation</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IM+Fell+English&display=swap');
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-image: repeating-linear-gradient(60deg,#000 0px,#111827 2px,#020617 4px);
+    }
+
+    .typing {
+      font-family: ${o.fontFamily};
+      font-size: ${o.fontSize}px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 0.1em;
+      height: 0.9em;
+      margin-left: 0.1em;
+      background-color: #ffffff;
+      animation: blink 0.7s ease-in-out infinite;
+      vertical-align: -0.08em;
+    }
+
+    @keyframes blink {
+      0%, 25%, 100% { opacity: 1; }
+      50%, 75% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="typing">
+    <span id="text"></span><span class="cursor"></span>
+  </div>
+
+  <script>
+    const phrases = ${JSON.stringify(phrasesEscaped)};
+    const typeSpeed = ${o.typeSpeed};
+    const deleteSpeed = ${o.deleteSpeed};
+    const pauseEnd = ${o.pauseEnd};
+    const pauseEmpty = ${o.pauseEmpty};
+    const loop = ${o.loop};
+    const colorPalette = ${JSON.stringify(COLOR_PALETTES[o.colorPalette])};
+
+    const el = document.getElementById('text');
+    let iPhrase = 0;
+    let iChar = 0;
+    let isDeleting = false;
+
+    function getRandomColor() {
+      return colorPalette[Math.floor(Math.random() * colorPalette.length)];
+    }
+
+    function tick() {
+      const current = phrases[iPhrase];
+      if (!current) return;
+
+      if (!isDeleting) {
+        iChar++;
+        let html = '';
+        for (let i = 0; i < iChar; i++) {
+          const color = getRandomColor();
+          html += '<span style="color: ' + color + '">' + current[i] + '</span>';
+        }
+        el.innerHTML = html;
+      } else {
+        iChar--;
+        let html = '';
+        for (let i = 0; i < iChar; i++) {
+          const color = getRandomColor();
+          html += '<span style="color: ' + color + '">' + current[i] + '</span>';
+        }
+        el.innerHTML = html;
+      }
+
+      let delay = isDeleting ? deleteSpeed : typeSpeed;
+
+      if (!isDeleting && iChar === current.length) {
+        if (!loop && iPhrase === phrases.length - 1) return;
+        isDeleting = true;
+        delay = pauseEnd;
+      } else if (isDeleting && iChar === 0) {
+        isDeleting = false;
+        iPhrase = (iPhrase + 1) % phrases.length;
+        delay = pauseEmpty;
+      }
+
+      setTimeout(tick, delay);
+    }
+
+    tick();
+  <\/script>
+</body>
+</html>`;
+      } else {
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Typing Animation</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IM+Fell+English&display=swap');
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-image: repeating-linear-gradient(60deg,#000 0px,#111827 2px,#020617 4px);
+      color: ${o.textColor};
+    }
+
+    .typing {
+      font-family: ${o.fontFamily};
+      font-size: ${o.fontSize}px;
+      color: ${o.textColor};
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 0.1em;
+      height: 0.9em;
+      margin-left: 0.1em;
+      background-color: currentColor;
+      animation: blink 0.7s ease-in-out infinite;
+      vertical-align: -0.08em;
+    }
+
+    @keyframes blink {
+      0%, 25%, 100% { opacity: 1; }
+      50%, 75% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="typing">
+    <span id="text"></span><span class="cursor"></span>
+  </div>
+
+  <script>
+    const phrases = ${JSON.stringify(phrasesEscaped)};
+    const typeSpeed = ${o.typeSpeed};
+    const deleteSpeed = ${o.deleteSpeed};
+    const pauseEnd = ${o.pauseEnd};
+    const pauseEmpty = ${o.pauseEmpty};
+    const loop = ${o.loop};
+
+    const el = document.getElementById('text');
+    let iPhrase = 0;
+    let iChar = 0;
+    let isDeleting = false;
+
+    function tick() {
+      const current = phrases[iPhrase];
+      if (!current) return;
+
+      if (!isDeleting) {
+        iChar++;
+        el.textContent = current.substring(0, iChar);
+      } else {
+        iChar--;
+        el.textContent = current.substring(0, iChar);
+      }
+
+      let delay = isDeleting ? deleteSpeed : typeSpeed;
+
+      if (!isDeleting && iChar === current.length) {
+        if (!loop && iPhrase === phrases.length - 1) return;
+        isDeleting = true;
+        delay = pauseEnd;
+      } else if (isDeleting && iChar === 0) {
+        isDeleting = false;
+        iPhrase = (iPhrase + 1) % phrases.length;
+        delay = pauseEmpty;
+      }
+
+      setTimeout(tick, delay);
+    }
+
+    tick();
+  <\/script>
+</body>
+</html>`;
+      }
+    }
+
+    document.getElementById('btnCopy').addEventListener('click', async () => {
+      const code = generateExportCode();
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('Code copied to clipboard');
+      } catch (e) {
+        showToast('Failed to copy, select manually');
+        console.log(e);
+      }
+    });
+
+    // Auto-apply style on load
+    applyStyle(getOptionsFromUI());
+  </script>
+</body>
+</html>
